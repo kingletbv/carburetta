@@ -1024,9 +1024,6 @@ int rex_lex(struct rex_stack *stack) {
         *cp++ = c;
       }
       else /* (!~next_sg) */ {
-        /* Invalid encoding, set next_sg to the unused codepoint group, this will 
-        * induce a syntax error in the transition_table. */
-        next_sg = 0;
         if (!symgrp) {
           /* Eat at least 1 byte of input, otherwise we will not make progress; but
           * the byte that triggered an encoding error on a multi-byte codepoint should
@@ -1034,6 +1031,9 @@ int rex_lex(struct rex_stack *stack) {
           match_index++;
           *cp++ = c;
         }
+        /* Invalid encoding, set symgrp to the unused codepoint group, this will 
+        * induce a syntax error in the transition_table. */
+        symgrp = 0;
       }
       
       for (;;) {
@@ -1132,9 +1132,6 @@ int rex_lex(struct rex_stack *stack) {
         *cp++ = c;
       }
       else /* (!~next_sg) */ {
-        /* Invalid encoding, set next_sg to the unused codepoint group, this will 
-        * induce a syntax error in the transition_table. */
-        next_sg = 0;
         if (!symgrp) {
           /* Eat at least 1 byte of input, otherwise we will not make progress; but
           * the byte that triggered an encoding error on a multi-byte codepoint should
@@ -1142,6 +1139,9 @@ int rex_lex(struct rex_stack *stack) {
           input_index++;
           *cp++ = c;
         }
+        /* Invalid encoding, set symgrp to the unused codepoint group, this will 
+        * induce a syntax error in the transition_table. */
+        symgrp = 0;
       }
       
       for (;;) {
