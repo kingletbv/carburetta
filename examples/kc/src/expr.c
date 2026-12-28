@@ -73,9 +73,14 @@
 #include "dynamic_runtime_linking.h"
 #endif
 
-#ifndef INVOKE_X64_INCLUDED
-#define INVOKE_X64_INCLUDED
+#ifndef INVOKE_X64_H_INCLUDED
+#define INVOKE_X64_H_INCLUDED
 #include "invoke_x64.h"
+#endif
+
+#ifndef CALLING_CONV_H_INCLUDED
+#define CALLING_CONV_H_INCLUDED
+#include "calling_conv.h"
 #endif
 
 int expr_pointer_decay(struct c_compiler *cc, struct expr **px) {
@@ -6444,6 +6449,67 @@ int expr_function_call(struct c_compiler *cc, struct expr **dst, struct situs *f
   *func = NULL;
   if (args) *args = NULL;
   *dst = x;
+
+  /* Check if a struct/union is returned packed in the registered return value
+   * (This is common to SysV and Win64) */
+  struct type_node *ret_type = type_node_unqualified(func_type->derived_from_);
+  size_t fit_in_rax = caco_aggregate_in_register(cc, ret_type);
+  if (fit_in_rax) {
+    struct name_space *ns = cc->ctx_.block_ ? cc->ctx_.block_->ns_ : &cc->global_ns_;
+    struct decl *anon = decl_create_anonymous_variable(cc, ret_type, ns, func_loc);
+    if (!anon) {
+      cc_no_memory(cc);
+      return -1;
+    }
+
+    /* XXX: Making ABI specific guesses about integer sizes. Not ideal */
+    enum expr_type store_op;
+    enum type_kind uint_tk;
+    switch (fit_in_rax) {
+      case 1: store_op = ET_STORE_UC;    uint_tk = tk_unsigned_char; break;
+      case 2: store_op = ET_STORE_US;    uint_tk = tk_unsigned_short_int; break;
+      case 4: store_op = ET_STORE_UI;    uint_tk = tk_unsigned_int; break;
+      case 8: store_op = ET_STORE_ULLI;  uint_tk = tk_unsigned_long_long_int; break;
+      default: return -1;
+    }
+
+    /* Build &anon as pointer-to-uintN_t for the store's load[0]=ptr type. */
+    struct expr *anon_addr = expr_alloc(ET_ADDRESS_L);
+    struct expr *cast = expr_alloc(ET_CVPTR2PTR);
+    struct expr *store = expr_alloc(store_op);
+    struct expr *anon_addr2 = expr_alloc(ET_ADDRESS_L);
+    struct expr *lv = expr_alloc(ET_INDIRECTION_PTR);
+    struct expr *seq = expr_alloc(ET_SEQ);
+    struct type_node *uint_n = type_base_simple(&cc->tb_, uint_tk);
+    struct type_node *ptr_to_uint_n = type_base_pointer(&cc->tb_, uint_n);
+
+    if (!anon_addr || !cast || !store || !anon_addr2 || !lv || !seq || !uint_n || !ptr_to_uint_n) {
+      expr_free(anon_addr);
+      expr_free(cast);
+      expr_free(store);
+      expr_free(anon_addr2);
+      expr_free(lv);
+      expr_free(seq);
+      cc_no_memory(cc);
+      return -1;
+    }
+
+    anon_addr->decl_ = anon;
+    cast->children_[0] = anon_addr;
+    cast->type_arg_ = ptr_to_uint_n;
+
+    store->children_[0] = cast;
+    store->children_[1] = x;          /* the function-call node, yields uint64 */
+
+    anon_addr2->decl_ = anon;
+    lv->children_[0] = anon_addr2;
+
+    seq->children_[0] = store;
+    seq->children_[1] = lv;
+
+    *dst = seq;
+  }
+  
   return r;
 }
 
