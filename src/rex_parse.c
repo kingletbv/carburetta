@@ -1344,7 +1344,8 @@ int rex_lex(struct rex_stack *stack) {
       /* 10xxx */ 1, 1, 1, 1, 1, 1, 1, 1, /* lead byte as continuation byte is invalid encoding */
       /* 110xx */ 2, 2, 2, 2, 
       /* 1110x */ 3, 3, 
-    /* 11110 */ 4 };
+      /* 11110 */ 4,
+    /* 11111 */ 1 /* never valid */ };
     if (stack->match_buffer_size_) {
       cp_len = utf8_cp_len[((unsigned char)stack->match_buffer_[0]) >> 3];
       if (cp_len > stack->match_buffer_size_) cp_len = stack->match_buffer_size_; /* incomplete codepoint */
