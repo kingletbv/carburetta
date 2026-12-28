@@ -2240,6 +2240,7 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "  size_t scan_state = stack->scan_state_;\n");
   ip_printf(ip,  "  const int *transition_table = %sscan_table_grouped_rex_;\n", cc_prefix(cc));
   ip_printf(ip,  "  const size_t *actions = %sscan_actions_rex;\n", cc_prefix(cc));
+  ip_printf(ip,  "  const unsigned char *is_longest_match = %sscan_is_longest_match_rex;\n", cc_prefix(cc));
   ip_printf(ip,  "  const size_t row_size = %snum_scan_table_grouped_columns_;\n", cc_prefix(cc));
   ip_printf(ip,  "  const size_t default_action = %zu;\n", 0);
   ip_printf(ip,  "  const size_t start_action = 0;\n", cc_prefix(cc));
@@ -2348,7 +2349,16 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "          at_match_index_line++;\n"
                  "        }\n"
                  "      }\n"
-                 "      else {\n"
+                 "      /* If the state is a match without any further transitions, there is no need to look ahead. */\n"
+                 "      if (is_longest_match[scan_state]) {\n"
+                 "        best_match_action = actions[scan_state];\n"
+                 "        best_match_size = match_index;\n"
+                 "        best_match_offset = at_match_index_offset;\n"
+                 "        best_match_line = at_match_index_line;\n"
+                 "        best_match_col = at_match_index_col;\n"
+                 "        scan_state = 0;\n"
+                 "      }\n"
+                 "      if (!scan_state) {\n"
                  "        /* error, or, end of token, depending on whether we have a match before */\n"
                  "        if (best_match_action == default_action) {\n"
                  "          goto syntax_error;\n"
@@ -2449,6 +2459,15 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "      else {\n"
                  "        input_col = 1;\n"
                  "        input_line++;\n"
+                 "      }\n"
+                 "      /* If the state is a match without any further transitions, there is no need to look ahead. */\n"
+                 "      if (is_longest_match[scan_state]) {\n"
+                 "        best_match_action = actions[scan_state];\n"
+                 "        best_match_size = stack->match_buffer_size_ + input_index - stack->input_index_;\n"
+                 "        best_match_offset = input_offset;\n"
+                 "        best_match_line = input_line;\n"
+                 "        best_match_col = input_col;\n"
+                 "        scan_state = 0;\n"
                  "      }\n"
                  "      if (!scan_state) {\n"
                  "        /* Append from stack->input_index_ to input_index, excluding input_index itself */\n"
@@ -2607,6 +2626,7 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "                                  /* 11110 */ 4 };\n"
                  "  if (stack->match_buffer_size_) {\n"
                  "    cp_len = utf8_cp_len[((unsigned char)stack->match_buffer_[0]) >> 3];\n"
+                 "    if (cp_len > stack->match_buffer_size_) cp_len = stack->match_buffer_size_; /* incomplete codepoint */\n"
                  "    stack->best_match_offset_ = stack->match_offset_ + cp_len;\n"
                  "    if (stack->match_buffer_[0] != '\\n') {\n"
                  "      stack->best_match_line_ = stack->match_line_;\n"
@@ -2798,6 +2818,7 @@ static void emit_lex_function(struct indented_printer *ip, struct carburetta_con
 #else
   ip_printf(ip,  "  const size_t *transition_table = %sscan_table_rex;\n", cc_prefix(cc));
   ip_printf(ip,  "  const size_t *actions = %sscan_actions_rex;\n", cc_prefix(cc));
+  ip_printf(ip,  "  const unsigned char *is_longest_match = %sscan_is_longest_match_rex;\n", cc_prefix(cc));
   ip_printf(ip,  "  const size_t row_size = 260;\n");
 #endif
   ip_printf(ip,  "  const size_t default_action = %zu;\n", 0);
@@ -2883,7 +2904,16 @@ static void emit_lex_function(struct indented_printer *ip, struct carburetta_con
                  "\n"
                  "      match_index++;\n"
                  "    }\n"
-                 "    else {\n"
+                 "    /* If the state is a match without any further transitions, there is no need to look ahead. */\n"
+                 "    if (is_longest_match[scan_state]) {\n"
+                 "      best_match_action = actions[scan_state];\n"
+                 "      best_match_size = match_index;\n"
+                 "      best_match_offset = at_match_index_offset;\n"
+                 "      best_match_line = at_match_index_line;\n"
+                 "      best_match_col = at_match_index_col;\n"
+                 "      scan_state = 0;\n"
+                 "    }\n"
+                 "    if (!scan_state) {\n"
                  "      /* error, or, end of token, depending on whether we have a match before */\n"
                  "      if (best_match_action == default_action) {\n"
                  "        goto syntax_error;\n"
@@ -2952,7 +2982,16 @@ static void emit_lex_function(struct indented_printer *ip, struct carburetta_con
                  "      }\n"
                  "      input_index++;\n"
                  "    }\n"
-                 "    else {\n"
+                 "    /* If the state is a match without any further transitions, there is no need to look ahead. */\n"
+                 "    if (is_longest_match[scan_state]) {\n"
+                 "      best_match_action = actions[scan_state];\n"
+                 "      best_match_size = stack->match_buffer_size_ + input_index - stack->input_index_;\n"
+                 "      best_match_offset = input_offset;\n"
+                 "      best_match_line = input_line;\n"
+                 "      best_match_col = input_col;\n"
+                 "      scan_state = 0;\n"
+                 "    }\n"
+                 "    if (!scan_state) {\n"
                  "      /* Append from stack->input_index_ to input_index, excluding input_index itself */\n"
                  "      r = %sappend_match_buffer(stack, input + stack->input_index_, input_index - stack->input_index_);\n", cc_prefix(cc));
   ip_printf(ip,  "      if (r) return r;\n"
@@ -6793,6 +6832,19 @@ void emit_c_file(struct indented_printer *ip, struct carburetta_context *cc, str
     }
     ip_printf(ip, " };\n");
 
+    /* A match is the longest possible if there is no way to continue from its state, neither by input nor by anchor. */
+    ip_printf(ip, "static const unsigned char %sscan_is_longest_match_rex[] = { ", cc_prefix(cc));
+    ip_printf(ip, "0"); /* dummy state 0 */
+    dn = rex->dfa_.nodes_;
+    if (dn) {
+      do {
+        dn = dn->chain_;
+
+        ip_printf(ip, ", %d", dn->pattern_matched_ && !dn->outbound_);
+
+      } while (dn != rex->dfa_.nodes_);
+    }
+    ip_printf(ip, " };\n");
   }
 
   size_t num_columns;

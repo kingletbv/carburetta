@@ -36,7 +36,9 @@ xx(t15, "C++ tracing failing constructor carrying data over common data") \
 xx(t16, "C++ skip destructor for implicit C-style %move") \
 xx(t17, "C++ call destructor for explicit C-style %move") \
 xx(t18, "C++ check visit function visits all open common data") \
-xx(t19, "C++ check visit function visits all open symbol data")
+xx(t19, "C++ check visit function visits all open symbol data") \
+xx(t20, "Match as soon as it cannot be longer, UTF-8") \
+xx(t21, "Match as soon as it cannot be longer, Latin-1")
 
 #define xx(id, desc) int id(void);
 enum_tests

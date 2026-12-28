@@ -158,6 +158,7 @@ static const int rex_utf8_decoder_[] = {
    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
 };
 static const size_t rex_scan_actions_rex[] = { 0, 0, 36, 36, 37, 6, 1, 2, 12, 13, 17, 10, 5, 17, 18, 14, 3, 37, 4, 7, 15, 11, 16, 26, 31, 8, 0, 9, 19, 20, 21, 22, 0, 23, 24, 0, 25, 0, 32, 0, 0, 0, 0, 27, 33, 0, 0, 0, 0, 28, 0, 35, 0, 34, 0, 30, 29 };
+static const unsigned char rex_scan_is_longest_match_rex[] = { 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1 };
 static const int rex_minimum_sym = 3;
 static const size_t rex_num_columns = 31;
 static const int rex_parse_table[] = {
@@ -968,6 +969,7 @@ int rex_lex(struct rex_stack *stack) {
   size_t scan_state = stack->scan_state_;
   const int *transition_table = rex_scan_table_grouped_rex_;
   const size_t *actions = rex_scan_actions_rex;
+  const unsigned char *is_longest_match = rex_scan_is_longest_match_rex;
   const size_t row_size = rex_num_scan_table_grouped_columns_;
   const size_t default_action = 0;
   const size_t start_action = 0;
@@ -1076,7 +1078,16 @@ int rex_lex(struct rex_stack *stack) {
           at_match_index_line++;
         }
       }
-      else {
+      /* If the state is a match without any further transitions, there is no need to look ahead. */
+      if (is_longest_match[scan_state]) {
+        best_match_action = actions[scan_state];
+        best_match_size = match_index;
+        best_match_offset = at_match_index_offset;
+        best_match_line = at_match_index_line;
+        best_match_col = at_match_index_col;
+        scan_state = 0;
+      }
+      if (!scan_state) {
         /* error, or, end of token, depending on whether we have a match before */
         if (best_match_action == default_action) {
           goto syntax_error;
@@ -1173,6 +1184,15 @@ int rex_lex(struct rex_stack *stack) {
       else {
         input_col = 1;
         input_line++;
+      }
+      /* If the state is a match without any further transitions, there is no need to look ahead. */
+      if (is_longest_match[scan_state]) {
+        best_match_action = actions[scan_state];
+        best_match_size = stack->match_buffer_size_ + input_index - stack->input_index_;
+        best_match_offset = input_offset;
+        best_match_line = input_line;
+        best_match_col = input_col;
+        scan_state = 0;
       }
       if (!scan_state) {
         /* Append from stack->input_index_ to input_index, excluding input_index itself */
@@ -1327,6 +1347,7 @@ int rex_lex(struct rex_stack *stack) {
     /* 11110 */ 4 };
     if (stack->match_buffer_size_) {
       cp_len = utf8_cp_len[((unsigned char)stack->match_buffer_[0]) >> 3];
+      if (cp_len > stack->match_buffer_size_) cp_len = stack->match_buffer_size_; /* incomplete codepoint */
       stack->best_match_offset_ = stack->match_offset_ + cp_len;
       if (stack->match_buffer_[0] != '\n') {
         stack->best_match_line_ = stack->match_line_;

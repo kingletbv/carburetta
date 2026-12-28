@@ -60,7 +60,7 @@ $(INTERMEDIATE)/tester/%.c: tester/%.cbrt
 	mkdir -p $(@D)
 	$(OUT)/carburetta $< --c $@ --h
 
-$(INTERMEDIATE)/tester/t3.c: tester/t3.cbrt
+$(INTERMEDIATE)/tester/t3.c $(INTERMEDIATE)/tester/t21.c: $(INTERMEDIATE)/tester/%.c: tester/%.cbrt
 	mkdir -p $(@D)
 	$(OUT)/carburetta --x-raw $< --c $@ --h
 
