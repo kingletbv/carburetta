@@ -186,7 +186,7 @@ static int ip_dst_write(struct indented_printer *ip, const void *bytes, size_t n
 
 static int ip_dst_write_spaces(struct indented_printer *ip, int num_spaces) {
   if (num_spaces < 0) num_spaces = 0;
-  if (ip->retained_output_) {
+  if (ip->retain_output_) {
     struct ip_retained_output_bucket *b;
     b = ip_dst_alloc_bucket(ip, num_spaces);
     if (!b) return errno;
