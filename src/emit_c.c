@@ -1072,7 +1072,7 @@ static int emit_action_snippet(struct indented_printer *ip, struct carburetta_co
   se.chgterm_type_ = SECTT_NONE;
   se.settoken_type_ = SESTT_NONE;
   se.len_type_ = SELT_FMT;
-  se.len_fmt_ = "(current_production_length_)";
+  se.len_fmt_ = "(stack->current_production_length_)";
   se.discard_type_ = SEDIT_NONE;
   se.text_type_ = SETT_NONE;
   se.line_type_ = SELIT_NONE;
