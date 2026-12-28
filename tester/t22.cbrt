@@ -1,0 +1,159 @@
+/* Copyright 2020-2026 Kinglet B.V.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define T22_PAUSE 100
+
+struct t22_result {
+  char text_[64];
+  int depth_;           /* common data of the final symbol */
+  int num_reductions_;  /* number of times the common action ran */
+  int discard_;         /* non-zero if the common action should discard the action of "outer" */
+  int pause_;           /* non-zero if the common action should exit the scan */
+};
+
+static int t22_num_strings = 0;
+static int t22_num_constructed = 0;
+
+static char *t22_concat(const char *left, const char *right);
+static void t22_free(char *s);
+
+%scanner%
+%prefix t22_
+
+%token IDENT INTEGER PLUS PAR_OPEN PAR_CLOSE
+%nt grammar outer sum value count
+
+%common_type int
+%constructor $$ = 0;
+
+%type IDENT outer sum value: char *
+%constructor $$ = NULL; t22_num_constructed++;
+%destructor t22_free($$);
+
+%type INTEGER count: int
+
+%params struct t22_result *result
+
+IDENT: [a-z]+ { $$ = t22_concat($text, ""); }
+INTEGER: [0-9]+ { $$ = atoi($text); }
+PLUS: \+;
+PAR_OPEN: \(;
+PAR_CLOSE: \);
+: \ +;
+
+%grammar%
+
+grammar: outer {
+  strcpy(result->text_, $0 ? $0 : "discarded");
+  result->depth_ = ${0};
+}
+
+$: {
+  $ = ${0} + 1;
+  result->num_reductions_++;
+  if (result->discard_) $discard;
+}
+
+outer: sum = $0;
+
+$: {
+  $ = ${0} + 1;
+  result->num_reductions_++;
+  if (result->pause_) return T22_PAUSE;
+}
+
+sum: value =$0 /* in place */ ;
+sum: sum PLUS value = t22_concat($0, $2);
+
+value: IDENT = $0;
+value: count = $0 ? t22_concat("nonzero", "") : t22_concat("zero", "");
+value: PAR_OPEN sum PAR_CLOSE = $1;
+
+count: INTEGER = $0;
+count: count INTEGER = $0 + $1;
+
+%%
+
+static char *t22_concat(const char *left, const char *right) {
+  char *s = (char *)malloc(strlen(left) + strlen(right) + 1);
+  if (!s) return NULL;
+  strcpy(s, left);
+  strcat(s, right);
+  t22_num_strings++;
+  return s;
+}
+
+static void t22_free(char *s) {
+  if (s) t22_num_strings--;
+  free(s);
+}
+
+/* Scans input, but gives up after max_pauses. */
+static int t22_run(const char *input, struct t22_result *result, int max_pauses) {
+  int r;
+  struct t22_stack stack;
+  t22_stack_init(&stack);
+  t22_set_input(&stack, input, strlen(input), 1);
+  do {
+    r = t22_scan(&stack, result);
+  } while ((r == T22_PAUSE) && max_pauses--);
+  t22_stack_cleanup(&stack);
+  if (t22_num_strings) return -1;
+  return r;
+}
+
+static int t22_check(const char *input, int discard, const char *expected_text, int expected_depth, int expected_num_reductions) {
+  int pause;
+  for (pause = 0; pause <= 1; ++pause) {
+    struct t22_result result = { "", 0, 0, 0, 0 };
+    result.discard_ = discard;
+    result.pause_ = pause;
+    if (t22_run(input, &result, 1000) != _T22_FINISH) return -1;
+    if (strcmp(result.text_, expected_text)) return -1;
+    if (result.depth_ != expected_depth) return -1;
+    if (result.num_reductions_ != expected_num_reductions) return -1;
+  }
+  return 0;
+}
+
+int t22(void) {
+  int n;
+  struct t22_result result = { "", 0, 0, 0, 0 };
+
+  if (t22_check("ab", 0, "ab", 3, 3)) return -1;
+  if (t22_check("ab+cd+(ef)", 0, "abcdef", 5, 9)) return -2;
+  if (t22_check("0", 0, "zero", 4, 4)) return -3;
+  if (t22_check("0 1 2", 0, "nonzero", 6, 6)) return -4;
+
+  /* The common action may discard the assignment */
+  if (t22_check("ab", 1, "discarded", 3, 3)) return -5;
+
+  /* Data that stays in place is constructed only once: pattern and shift for the IDENT, none for value
+   * and sum, and slot and stack for outer, which may be discarded. */
+  t22_num_constructed = 0;
+  if (t22_run("ab", &result, 0) != _T22_FINISH) return -6;
+  if (t22_num_constructed != 4) return -7;
+
+  /* Cleaning up halfway should not lose, or free twice, any of the strings. */
+  result.pause_ = 1;
+  for (n = 0; n < 7; ++n) {
+    if (t22_run("ab+cd+(ef)", &result, n) != T22_PAUSE) return -8;
+  }
+  return 0;
+}

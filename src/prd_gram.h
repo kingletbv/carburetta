@@ -172,6 +172,14 @@ void prd_mode_group_cleanup(struct prd_mode_group *mg);
 void prd_mode_init(struct prd_mode *m);
 void prd_mode_cleanup(struct prd_mode *m);
 void prd_prod_swap(struct prd_production *a, struct prd_production *b);
+
+/* Returns non-zero if the production's action is an assignment ("= expr;") rather than a block ("{ ... }") */
+int prd_is_assignment(const struct prd_production *ppd);
+
+/* If the production's action is merely "= $n;" then it moves the data of $n to $$. Returns the symbol for $n,
+ * or NULL if the action is anything else. */
+struct prd_production_sym *prd_moved_sym(const struct prd_production *ppd);
+
 int prd_grammar_check_production_reserve(struct prd_grammar *g);
 int prd_grammar_check_pattern_reserve(struct prd_grammar *g);
 int prd_grammar_check_mode_group_reserve(struct prd_grammar *g);

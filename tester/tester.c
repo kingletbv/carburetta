@@ -38,7 +38,10 @@ xx(t17, "C++ call destructor for explicit C-style %move") \
 xx(t18, "C++ check visit function visits all open common data") \
 xx(t19, "C++ check visit function visits all open symbol data") \
 xx(t20, "Match as soon as it cannot be longer, UTF-8") \
-xx(t21, "Match as soon as it cannot be longer, Latin-1")
+xx(t21, "Match as soon as it cannot be longer, Latin-1") \
+xx(t22, "Assignment form of a reduction") \
+xx(t23, "Assignment form of a reduction, parser only") \
+xx(t24, "C++ tracing exceptions around the assignment form of a reduction")
 
 #define xx(id, desc) int id(void);
 enum_tests

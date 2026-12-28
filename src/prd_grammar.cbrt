@@ -173,7 +173,8 @@ common-action: DOLLAR COLON start-c-tokenizer stmt-action end-c-tokenizer SEMICO
    * current common action sequence. */
   snippet_clear(&g->current_common_action_sequence_);
 
-  /* append stmt-action */
+  /* append stmt-action, without its "=" */
+  snippet_pop_first_token(&$3.action_sequence_);
   r = snippet_append_snippet(&g->current_common_action_sequence_, &$3.action_sequence_);
   if (r) return r;
   
@@ -216,7 +217,11 @@ rule: rule IDENT {
 	if (r) return PRD_INTERNAL_ERROR;
 }
 
-stmt-action: EQUALS accept-whitespace; /* Return vacuous prd_production */
+stmt-action: EQUALS accept-whitespace {
+  /* Keep the "=", it sets a production's assignment apart from a { } action. */
+  r = snippet_append(&$$.action_sequence_, $0.match_, $0.variant_, &$0.text_);
+  if (r) return PRD_INTERNAL_ERROR;
+}
 stmt-action: stmt-action IDENT {
 	prd_prod_swap(&$$, &$0);
 	pd = &$$;

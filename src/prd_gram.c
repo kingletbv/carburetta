@@ -13,9 +13,19 @@
  * limitations under the License.
  */
 
+#ifndef STDIO_H_INCLUDED
+#define STDIO_H_INCLUDED
+#include <stdio.h> /* snprintf() */
+#endif
+
 #ifndef STDLIB_H_INCLUDED
 #define STDLIB_H_INCLUDED
 #include <stdlib.h>
+#endif
+
+#ifndef STRING_H_INCLUDED
+#define STRING_H_INCLUDED
+#include <string.h>
 #endif
 
 #ifndef REPORT_ERROR_H_INCLUDED
@@ -85,6 +95,30 @@ void prd_prod_cleanup(struct prd_production *ppd) {
   }
   snippet_cleanup(&ppd->common_action_sequence_);
   snippet_cleanup(&ppd->action_sequence_);
+}
+
+int prd_is_assignment(const struct prd_production *ppd) {
+  return ppd->action_sequence_.num_tokens_ && (ppd->action_sequence_.tokens_[0].variant_ == TOK_EQUALS);
+}
+
+struct prd_production_sym *prd_moved_sym(const struct prd_production *ppd) {
+  const struct snippet *action = &ppd->action_sequence_;
+  const char *sym_ident = NULL;
+  size_t n;
+  if (!prd_is_assignment(ppd)) return NULL;
+  for (n = 1; n < action->num_tokens_; ++n) {
+    const struct snippet_token *tok = action->tokens_ + n;
+    if ((tok->variant_ == TOK_WHITESPACE) || (tok->variant_ == TOK_SEMICOLON)) continue;
+    if (sym_ident || (tok->variant_ != TOK_SPECIAL_IDENT)) return NULL;
+    sym_ident = tok->text_.translated_;
+  }
+  if (!sym_ident) return NULL;
+  for (n = 0; n < ppd->num_syms_; ++n) {
+    char ident[32];
+    snprintf(ident, sizeof(ident), "$%zu", n);
+    if (!strcmp(ident, sym_ident)) return ppd->syms_ + n;
+  }
+  return NULL;
 }
 
 void prd_pattern_init(struct prd_pattern *pat) {

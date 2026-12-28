@@ -1,0 +1,74 @@
+/* Copyright 2020-2026 Kinglet B.V.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <stdlib.h>
+#include <string.h>
+
+%prefix t23_
+
+%token ITEM COMMA PAR_OPEN PAR_CLOSE
+%nt grammar list entry name
+
+%type ITEM list entry name: char *
+%constructor $$ = NULL;
+%destructor free($$);
+%move $$ = $0; $0 = NULL;
+%token_action $$ = (char *)malloc(2); if ($$) { $$[0] = item; $$[1] = '\0'; }
+
+%params char item, char *result, int *num_reductions
+
+%grammar%
+
+grammar: list { strcpy(result, $0); }
+
+$: = ++*num_reductions;
+
+list: entry = $0;
+list: list COMMA entry {
+  $$ = (char *)malloc(strlen($0) + strlen($2) + 1);
+  if ($$) {
+    strcpy($$, $0);
+    strcat($$, $2);
+  }
+}
+entry: name = $0;
+entry: PAR_OPEN list PAR_CLOSE = $1;
+name: ITEM = $0;
+
+%%
+
+int t23(void) {
+  int rv = -1;
+  char result[64] = "";
+  int num_reductions = 0;
+  int n;
+  struct t23_stack stack;
+  t23_stack_init(&stack);
+  for (n = 0; n < 26; ++n) {
+    if (n && (t23_parse(&stack, T23_COMMA, 0, result, &num_reductions) != _T23_FEED_ME)) goto fail;
+    if (t23_parse(&stack, T23_ITEM, (char)('a' + n), result, &num_reductions) != _T23_FEED_ME) goto fail;
+  }
+  if (t23_parse(&stack, T23_COMMA, 0, result, &num_reductions) != _T23_FEED_ME) goto fail;
+  if (t23_parse(&stack, T23_PAR_OPEN, 0, result, &num_reductions) != _T23_FEED_ME) goto fail;
+  if (t23_parse(&stack, T23_ITEM, '0', result, &num_reductions) != _T23_FEED_ME) goto fail;
+  if (t23_parse(&stack, T23_PAR_CLOSE, 0, result, &num_reductions) != _T23_FEED_ME) goto fail;
+  if (t23_parse(&stack, T23_INPUT_END, 0, result, &num_reductions) != _T23_FINISH) goto fail;
+  if (strcmp(result, "abcdefghijklmnopqrstuvwxyz0")) goto fail;
+  if (num_reductions != 3 * 26 + 5) goto fail;
+  rv = 0;
+fail:
+  t23_stack_cleanup(&stack);
+  return rv;
+}

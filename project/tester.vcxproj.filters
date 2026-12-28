@@ -22,6 +22,9 @@
     <CustomBuild Include="..\tester\cpp\t19.cbrt" />
     <CustomBuild Include="..\tester\t20.cbrt" />
     <CustomBuild Include="..\tester\t21.cbrt" />
+    <CustomBuild Include="..\tester\t22.cbrt" />
+    <CustomBuild Include="..\tester\t23.cbrt" />
+    <CustomBuild Include="..\tester\cpp\t24.cbrt" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\tester\tester.c" />

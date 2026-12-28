@@ -156,6 +156,9 @@ enum end_offset_type {
 struct snippet_emission {
   struct snippet *code_;
 
+  /* If non-zero, code_ is an expression whose value is assigned to $$ */
+  int assign_to_dest_:1;
+
   enum dest_type dest_type_;
   const char *dest_fmt_;
   struct prd_production_sym *dest_;
@@ -668,6 +671,13 @@ static int emit_snippet_code_emission(struct indented_printer *ip, struct carbur
   }
 
   ip_force_indent_print(ip);
+  if (se->assign_to_dest_) {
+    r = emit_dest(ip, cc, se, se->code_->tokens_);
+    if (r) {
+      return r;
+    }
+    ip_printf_no_indent(ip, " = ");
+  }
   for (col = 0; col < se->code_->num_tokens_; ++col) {
     /* Print the original code, to preserve formatting and line continuations */
     if (se->code_->tokens_[col].match_ == TOK_SPECIAL_IDENT_DST) {
@@ -969,10 +979,84 @@ static int emit_common_action_snippet(struct indented_printer *ip, struct carbur
   return emit_snippet_code_emission(ip, cc, &se, 0);
 }
 
+static int is_same_type(struct prd_production_sym *a, struct prd_production_sym *b) {
+  return a->sym_->assigned_type_ && (a->sym_->assigned_type_ == b->sym_->assigned_type_);
+}
+
+/* Moves the data of the symbol at sym_index in the production to $$. What is left of the symbol's data can
+ * still be destructed. */
+static int emit_move_to_dst_snippet(struct indented_printer *ip, struct carburetta_context *cc, struct typestr *ts, size_t sym_index) {
+  char sym_fmt[64];
+  snprintf(sym_fmt, sizeof(sym_fmt), "stack->sym_data_[%zu].v_.uv%d_", sym_index, ts->ordinal_);
+  if (!ts->move_snippet_.num_tokens_) {
+    const char *dst_fmt = "(stack->stack_[1].v_.uv%d_)";
+    if (!ts->destructor_snippet_.num_tokens_) {
+      ip_printf(ip, "              memcpy(&");
+      ip_printf_no_indent(ip, dst_fmt, ts->ordinal_);
+      ip_printf_no_indent(ip, ", &%s, sizeof(%s));\n", sym_fmt, sym_fmt);
+      return 0;
+    }
+    /* Swap, so the symbol is left with the data as constructed for $$. */
+    ip_printf(ip, "              {\n"
+                  "                char swap[sizeof(%s)];\n"
+                  "                memcpy(swap, &%s, sizeof(swap));\n", sym_fmt, sym_fmt);
+    ip_printf(ip, "                memcpy(&%s, &", sym_fmt);
+    ip_printf_no_indent(ip, dst_fmt, ts->ordinal_);
+    ip_printf_no_indent(ip, ", sizeof(swap));\n");
+    ip_printf(ip, "                memcpy(&");
+    ip_printf_no_indent(ip, dst_fmt, ts->ordinal_);
+    ip_printf_no_indent(ip, ", swap, sizeof(swap));\n");
+    ip_printf(ip, "              }\n");
+    return 0;
+  }
+  struct snippet_emission se = { 0 };
+  if (!ts) return 0;
+  se.code_ = &ts->move_snippet_;
+  se.dest_type_ = SEDT_FMT_TYPESTR_ORDINAL;
+  se.dest_typestr_ = ts;
+  se.dest_fmt_ = "(stack->stack_[1].v_.uv%d_)";
+  se.sym_type_ = SEST_FMT_FIXED_INDEX_0_ORDINAL;
+  se.sym_fmt_ = sym_fmt;
+  se.common_type_ = SECT_NONE;
+  se.common_dest_type_ = SECDT_FMT;
+  se.common_dest_fmt_ = "(stack->stack_[1].common_)";
+  se.setmode_type_ = SESMT_VALID;
+  se.chgterm_type_ = SECTT_NONE;
+  se.settoken_type_ = SESTT_NONE;
+  se.len_type_ = SELT_NONE;
+  se.discard_type_ = SEDIT_NONE;
+  se.text_type_ = SETT_NONE;
+  se.line_type_ = SELIT_NONE;
+  se.col_type_ = SECOT_NONE;
+  se.offset_type_ = SEOT_NONE;
+  se.end_line_type_ = SEELIT_NONE;
+  se.end_col_type_ = SEECOT_NONE;
+  se.end_offset_type_ = SEEOT_NONE;
+  return emit_snippet_code_emission(ip, cc, &se, ts->is_raii_constructor_);
+}
+
 static int emit_action_snippet(struct indented_printer *ip, struct carburetta_context *cc, struct prd_production *prd) {
   struct snippet_emission se = { 0 };
   if (!prd) return 0;
+  struct prd_production_sym *moved_sym = prd_moved_sym(prd);
+  if (moved_sym) {
+    if (!is_same_type(&prd->nt_, moved_sym)) {
+      re_error(&prd->action_sequence_.tokens_[0].text_, "= $%zu requires %s and %s to be of the same %%type or %%class directive",
+               (size_t)(moved_sym - prd->syms_), prd->nt_.id_.translated_, moved_sym->id_.translated_);
+      return TKR_SYNTAX_ERROR;
+    }
+    return emit_move_to_dst_snippet(ip, cc, moved_sym->sym_->assigned_type_, (size_t)(moved_sym - prd->syms_));
+  }
+  struct snippet expr;
   se.code_ = &prd->action_sequence_;
+  if (prd_is_assignment(prd)) {
+    /* View of the action without its leading "=" */
+    expr = prd->action_sequence_;
+    expr.tokens_++;
+    expr.num_tokens_--;
+    se.code_ = &expr;
+    se.assign_to_dest_ = !!prd->nt_.sym_->assigned_type_;
+  }
   se.dest_type_ = SEDT_FMT_DATATYPE_ORDINAL;
   se.dest_fmt_ = "(stack->stack_[1].v_.uv%d_)";
   se.dest_ = &prd->nt_;
@@ -998,6 +1082,29 @@ static int emit_action_snippet(struct indented_printer *ip, struct carburetta_co
   se.end_col_type_ = SEECOT_NONE;
   se.end_offset_type_ = SEEOT_NONE;
   return emit_snippet_code_emission(ip, cc, &se, 0);
+}
+
+/* Non-zero if the common action may prevent the action of the production from executing. */
+static int may_discard_action(struct prd_production *prd) {
+  size_t n;
+  for (n = 0; n < prd->common_action_sequence_.num_tokens_; ++n) {
+    if (!strcmp("$discard", prd->common_action_sequence_.tokens_[n].text_.translated_)) return 1;
+  }
+  return 0;
+}
+
+/* Non-zero if the production is a mere "= $0;" of its only symbol, whose data can then remain where it is on
+ * the stack. */
+static int is_reduced_in_place(struct prd_production *prd) {
+  return (prd->num_syms_ == 1) && prd_moved_sym(prd) && is_same_type(&prd->nt_, prd->syms_) && !may_discard_action(prd);
+}
+
+static int have_reductions_in_place(struct prd_grammar *prdg) {
+  size_t n;
+  for (n = 0; n < prdg->num_productions_; ++n) {
+    if (is_reduced_in_place(prdg->productions_ + n)) return 1;
+  }
+  return 0;
 }
 
 static int emit_token_action_snippet(struct indented_printer *ip, struct carburetta_context *cc, struct typestr *ts) {
@@ -3629,6 +3736,58 @@ static void emit_push_state(struct indented_printer *ip, struct carburetta_conte
   ip_printf(ip, "  stack->top_of_stack_has_common_data_ = 0;\n");
 }
 
+static void emit_move_common_data_to_top_of_stack(struct indented_printer *ip, struct carburetta_context *cc) {
+  if (cc->common_data_assigned_type_) {
+    if (!cc->common_data_assigned_type_->is_raii_constructor_) {
+      ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 1;\n");
+    }
+    if (cc->common_data_assigned_type_->constructor_snippet_.num_tokens_) {
+      emit_common_constructor_top_of_stack_snippet(ip, cc, cc->common_data_assigned_type_->is_raii_constructor_);
+    }
+    else if (cc->common_data_assigned_type_->move_snippet_.num_tokens_) {
+      /* clear to 0 if a move is defined. */
+      ip_printf(ip, "          memset(&stack->stack_[stack->pos_ - 1].common_, 0, sizeof(stack->stack_->common_));\n");
+    }
+    if (cc->common_data_assigned_type_->is_raii_constructor_) {
+      ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 1;\n");
+    }
+
+    if (cc->common_data_assigned_type_->move_snippet_.num_tokens_) {
+      emit_common_move_to_top_of_stack_from_slot_1_snippet(ip, cc);
+      if (cc->common_data_assigned_type_->destructor_snippet_.num_tokens_) {
+        emit_common_destructor_snippet_index_1(ip, cc);
+      }
+    }
+    else {
+      ip_printf(ip, "          memcpy(&stack->stack_[stack->pos_ - 1].common_, &stack->stack_[1].common_, sizeof(stack->stack_->common_));\n");
+    }
+    ip_printf(ip, "          stack->slot_1_has_common_data_ = 0;\n");
+  }
+}
+
+static void emit_reduce_in_place(struct indented_printer *ip, struct carburetta_context *cc) {
+  ip_printf(ip, "        if (stack->reduce_in_place_) {\n"
+                "          /* Symbol data stays as it is, only the state and any common data change. */\n");
+  if (cc->common_data_assigned_type_) {
+    if (cc->common_data_assigned_type_->destructor_snippet_.num_tokens_) {
+      ip_printf(ip, "          stack->sym_idx_ = stack->pos_ - 1;\n");
+      if (emit_common_destructor_snippet(ip, cc)) {
+        ip->had_error_ = 1;
+        return;
+      }
+    }
+    ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 0;\n");
+    emit_move_common_data_to_top_of_stack(ip, cc);
+  }
+  ip_printf(ip, "          action = %sparse_table[%snum_columns * stack->stack_[stack->pos_ - 2].state_ + (stack->current_production_nonterminal_ - %sminimum_sym)];\n", cc_prefix(cc), cc_prefix(cc), cc_prefix(cc));
+  ip_printf(ip, "          if (action <= 0) {\n");
+  emit_internal_error(ip, cc);
+  ip_printf(ip, "          }\n"
+                "          stack->stack_[stack->pos_ - 1].state_ = action;\n"
+                "          continue;\n"
+                "        }\n");
+}
+
 static void emit_stack_static_slots_init(struct indented_printer *ip, struct carburetta_context *cc) {
   ip_printf(ip, "  /* reserve slots [0] and [1] for temporary storage of inflight syms and tokens.\n"
                 "   * note that initialization and lifetime of these slots is controlled by\n"
@@ -4008,6 +4167,10 @@ static void emit_scan_function(struct indented_printer *ip, struct carburetta_co
                 "          stack->discard_remaining_actions_ = 0;\n"
                 "          stack->current_production_length_ = %sproduction_lengths[production];\n", cc_prefix(cc));
   ip_printf(ip, "          stack->current_production_nonterminal_ = %sproduction_syms[production];\n", cc_prefix(cc));
+  int have_in_place = have_reductions_in_place(prdg);
+  if (have_in_place) {
+    ip_printf(ip, "          stack->reduce_in_place_ = 0;\n");
+  }
   ip_printf(ip, "          if (0 == production) {\n"
                 "            stack->pending_reset_ = 1;\n"
                 "            ");
@@ -4045,6 +4208,7 @@ static void emit_scan_function(struct indented_printer *ip, struct carburetta_co
     size_t row;
     for (row = 0; row < prdg->num_productions_; ++row) {
       struct prd_production *pd = prdg->productions_ + row;
+      int in_place = is_reduced_in_place(pd);
       ip_printf(ip, "            /* %s:", pd->nt_.id_.translated_);
       size_t n;
       for (n = 0; n < pd->num_syms_; ++n) {
@@ -4066,7 +4230,10 @@ static void emit_scan_function(struct indented_printer *ip, struct carburetta_co
         }
       }
 
-      if (pd->nt_.sym_->assigned_type_) {
+      if (in_place) {
+        ip_printf(ip, "              stack->reduce_in_place_ = 1;\n");
+      }
+      else if (pd->nt_.sym_->assigned_type_) {
         if (!pd->nt_.sym_->assigned_type_->is_raii_constructor_) {
           ip_printf(ip, "                stack->slot_1_has_sym_data_ = 1;\n");
         }
@@ -4087,11 +4254,11 @@ static void emit_scan_function(struct indented_printer *ip, struct carburetta_co
           goto cleanup_exit;
         }
       }
-      int emit_discard = pd->common_action_sequence_.num_tokens_ && pd->action_sequence_.num_tokens_;
+      int emit_discard = pd->common_action_sequence_.num_tokens_ && pd->action_sequence_.num_tokens_ && !in_place;
       if (emit_discard) {
         ip_printf(ip, "              if (!stack->discard_remaining_actions_) {\n");
       }
-      if (emit_action_snippet(ip, cc, pd)) {
+      if (!in_place && emit_action_snippet(ip, cc, pd)) {
         ip->had_error_ = 1;
         goto cleanup_exit;
       }
@@ -4107,6 +4274,9 @@ static void emit_scan_function(struct indented_printer *ip, struct carburetta_co
   }
   ip_printf(ip, "          } /* scope guard */\n");
   ip_printf(ip, "\n");
+  if (have_in_place) {
+    emit_reduce_in_place(ip, cc);
+  }
   int have_specific_destructors = have_destructor_switch_by_state_cases(cc, lalr, state_syms);
   int have_common_destructors = cc->common_data_assigned_type_ && cc->common_data_assigned_type_->destructor_snippet_.num_tokens_;
   if (have_specific_destructors || have_common_destructors) {
@@ -4164,32 +4334,7 @@ static void emit_scan_function(struct indented_printer *ip, struct carburetta_co
 
   emit_push_state(ip, cc, prdg, lalr, state_syms, "action /* action for a \"goto\" shift is the ordinal */");
 
-  if (cc->common_data_assigned_type_) {
-    if (!cc->common_data_assigned_type_->is_raii_constructor_) {
-      ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 1;\n");
-    }
-    if (cc->common_data_assigned_type_->constructor_snippet_.num_tokens_) {
-      emit_common_constructor_top_of_stack_snippet(ip, cc, cc->common_data_assigned_type_->is_raii_constructor_);
-    }
-    else if (cc->common_data_assigned_type_->move_snippet_.num_tokens_) {
-      /* clear to 0 if a move is defined. */
-      ip_printf(ip, "          memset(&stack->stack_[stack->pos_ - 1].common_, 0, sizeof(stack->stack_->common_));\n");
-    }
-    if (cc->common_data_assigned_type_->is_raii_constructor_) {
-      ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 1;\n");
-    }
-
-    if (cc->common_data_assigned_type_->move_snippet_.num_tokens_) {
-      emit_common_move_to_top_of_stack_from_slot_1_snippet(ip, cc);
-      if (cc->common_data_assigned_type_->destructor_snippet_.num_tokens_) {
-        emit_common_destructor_snippet_index_1(ip, cc);
-      }
-    }
-    else {
-      ip_printf(ip, "          memcpy(&stack->stack_[stack->pos_ - 1].common_, &stack->stack_[1].common_, sizeof(stack->stack_->common_));\n");
-    }
-    ip_printf(ip, "          stack->slot_1_has_common_data_ = 0;\n");
-  }
+  emit_move_common_data_to_top_of_stack(ip, cc);
   if (cc->have_typed_symbols_) {
     int have_any_cases = 0;
     size_t typestr_idx;
@@ -4677,6 +4822,10 @@ static void emit_parse_function(struct indented_printer *ip, struct carburetta_c
                 "        stack->discard_remaining_actions_ = 0;\n"
                 "        stack->current_production_length_ = %sproduction_lengths[production];\n", cc_prefix(cc));
   ip_printf(ip, "        stack->current_production_nonterminal_ = %sproduction_syms[production];\n", cc_prefix(cc));
+  int have_in_place = have_reductions_in_place(prdg);
+  if (have_in_place) {
+    ip_printf(ip, "        stack->reduce_in_place_ = 0;\n");
+  }
   ip_printf(ip, "        if (0 == production) {\n"
                 "          stack->pending_reset_ = 1;\n");
   if (cc->on_finish_snippet_.num_tokens_) {
@@ -4714,6 +4863,7 @@ static void emit_parse_function(struct indented_printer *ip, struct carburetta_c
     size_t row;
     for (row = 0; row < prdg->num_productions_; ++row) {
       struct prd_production *pd = prdg->productions_ + row;
+      int in_place = is_reduced_in_place(pd);
       ip_printf(ip, "            /* %s:", pd->nt_.id_.translated_);
       size_t n;
       for (n = 0; n < pd->num_syms_; ++n) {
@@ -4735,7 +4885,10 @@ static void emit_parse_function(struct indented_printer *ip, struct carburetta_c
         }
       }
 
-      if (pd->nt_.sym_->assigned_type_) {
+      if (in_place) {
+        ip_printf(ip, "              stack->reduce_in_place_ = 1;\n");
+      }
+      else if (pd->nt_.sym_->assigned_type_) {
         if (!pd->nt_.sym_->assigned_type_->is_raii_constructor_) {
           ip_printf(ip, "              stack->slot_1_has_sym_data_ = 1;\n");
         }
@@ -4758,17 +4911,17 @@ static void emit_parse_function(struct indented_printer *ip, struct carburetta_c
         goto cleanup_exit;
       }
       
-      if (pd->common_action_sequence_.num_tokens_) {
+      if (pd->common_action_sequence_.num_tokens_ && !in_place) {
         ip_printf(ip, "            if (!stack->discard_remaining_actions_) {\n"
                       "              ");
       }
 
-      if (emit_action_snippet(ip, cc, pd)) {
+      if (!in_place && emit_action_snippet(ip, cc, pd)) {
         ip->had_error_ = 1;
         goto cleanup_exit;
       }
 
-      if (pd->common_action_sequence_.num_tokens_) {
+      if (pd->common_action_sequence_.num_tokens_ && !in_place) {
         ip_printf(ip, "            }\n");
       }
 
@@ -4779,6 +4932,9 @@ static void emit_parse_function(struct indented_printer *ip, struct carburetta_c
   }
   ip_printf(ip, "        } /* scope guard */\n");
   ip_printf(ip, "\n");
+  if (have_in_place) {
+    emit_reduce_in_place(ip, cc);
+  }
   int have_specific_destructors = have_destructor_switch_by_state_cases(cc, lalr, state_syms);
   int have_common_destructors = cc->common_data_assigned_type_ && cc->common_data_assigned_type_->destructor_snippet_.num_tokens_;
   if (have_specific_destructors || have_common_destructors) {
@@ -4838,32 +4994,7 @@ static void emit_parse_function(struct indented_printer *ip, struct carburetta_c
 
   emit_push_state(ip, cc, prdg, lalr, state_syms, "action /* action for a \"goto\" shift is the ordinal */");
 
-  if (cc->common_data_assigned_type_) {
-    if (!cc->common_data_assigned_type_->is_raii_constructor_) {
-      ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 1;\n");
-    }
-    if (cc->common_data_assigned_type_->constructor_snippet_.num_tokens_) {
-      emit_common_constructor_top_of_stack_snippet(ip, cc, cc->common_data_assigned_type_->is_raii_constructor_);
-    }
-    else if (cc->common_data_assigned_type_->move_snippet_.num_tokens_) {
-      /* clear to 0 if a move is defined. */
-      ip_printf(ip, "          memset(&stack->stack_[stack->pos_ - 1].common_, 0, sizeof(stack->stack_->common_));\n");
-    }
-    if (cc->common_data_assigned_type_->is_raii_constructor_) {
-      ip_printf(ip, "          stack->top_of_stack_has_common_data_ = 1;\n");
-    }
-
-    if (cc->common_data_assigned_type_->move_snippet_.num_tokens_) {
-      emit_common_move_to_top_of_stack_from_slot_1_snippet(ip, cc);
-      if (cc->common_data_assigned_type_->destructor_snippet_.num_tokens_) {
-        emit_common_destructor_snippet_index_1(ip, cc);
-      }
-    }
-    else {
-      ip_printf(ip, "          memcpy(&stack->stack_[stack->pos_ - 1].common_, &stack->stack_[1].common_, sizeof(stack->stack_->common_));\n");
-    }
-    ip_printf(ip, "          stack->slot_1_has_common_data_ = 0;\n");
-  }
+  emit_move_common_data_to_top_of_stack(ip, cc);
   if (cc->have_typed_symbols_) {
     int have_any_cases = 0;
     size_t typestr_idx;
@@ -5194,6 +5325,9 @@ int emit_stack_struct_decl(struct indented_printer *ip, struct carburetta_contex
   ip_printf(ip, "  int error_recovery_:1;\n");
   ip_printf(ip, "  int pending_reset_:1;\n");
   ip_printf(ip, "  int discard_remaining_actions_:1;\n");
+  if (have_reductions_in_place(prdg)) {
+    ip_printf(ip, "  int reduce_in_place_:1;\n");
+  }
   ip_printf(ip, "  int slot_1_has_sym_data_:1;\n"
                 "  int slot_1_has_common_data_:1;\n");
   ip_printf(ip, "  int top_of_stack_has_sym_data_:1;\n");
