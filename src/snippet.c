@@ -166,8 +166,9 @@ void snippet_pop_last_token(struct snippet *s) {
 
 void snippet_pop_first_token(struct snippet *s) {
   if (!s->num_tokens_) return;
+  xlts_cleanup(&s->tokens_[0].text_);
   s->num_tokens_--;
-  memcpy(s->tokens_, s->tokens_ + 1, sizeof(struct snippet_token) * s->num_tokens_);
+  memmove(s->tokens_, s->tokens_ + 1, sizeof(struct snippet_token) * s->num_tokens_);
 }
 
 uint64_t snippet_hash(const struct snippet *s) {
