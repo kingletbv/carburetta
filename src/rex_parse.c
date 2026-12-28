@@ -1379,7 +1379,7 @@ int rex_scan(struct rex_stack *stack, struct rex_nfa *nfa, size_t *pstart, size_
     r = rex_stack_reset(stack);
     if (r) return r;
   }
-    switch (stack->continue_at_) {
+  switch (stack->continue_at_) {
     case 0: break; /* fall through to regular code path */
     case 1: goto C1;
     case 2: goto C2;
@@ -1445,7 +1445,7 @@ int rex_scan(struct rex_stack *stack, struct rex_nfa *nfa, size_t *pstart, size_
     case 62: goto C62;
     case 63: goto C63;
   } /* continuation switch */
-for (;;) {
+  for (;;) {
     stack->continue_at_ = 0;
     if (stack->need_sym_) {
       switch (rex_lex(stack)) {
@@ -2888,10 +2888,10 @@ int rex_parse(struct rex_stack *stack, int sym, struct rex_nfa *nfa, size_t *pst
     r = rex_stack_reset(stack);
     if (r) return r;
   }
-    switch (stack->continue_at_) {
+  switch (stack->continue_at_) {
     case 0: break; /* fall through to regular code path */
   } /* continuation switch */
-if (stack->mute_error_turns_) stack->mute_error_turns_--;
+  if (stack->mute_error_turns_) stack->mute_error_turns_--;
   for (;;) {
     if (!stack->error_recovery_) {
       int action;

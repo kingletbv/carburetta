@@ -910,7 +910,7 @@ int prd_parse(struct prd_stack *stack, int sym, struct prd_grammar *g, struct tk
     r = prd_stack_reset(stack);
     if (r) return r;
   }
-    switch (stack->continue_at_) {
+  switch (stack->continue_at_) {
     case 0: break; /* fall through to regular code path */
     case 1: goto C1;
     case 2: goto C2;
@@ -987,8 +987,12 @@ int prd_parse(struct prd_stack *stack, int sym, struct prd_grammar *g, struct tk
     case 73: goto C73;
     case 74: goto C74;
     case 75: goto C75;
+    case 76: goto C76;
+    case 77: goto C77;
+    case 78: goto C78;
+    case 79: goto C79;
   } /* continuation switch */
-if (stack->mute_error_turns_) stack->mute_error_turns_--;
+  if (stack->mute_error_turns_) stack->mute_error_turns_--;
   for (;;) {
     if (!stack->error_recovery_) {
       int action;
@@ -1065,6 +1069,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   {
                     xlts_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv0_).text_);
                   }
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                   case PRD_RULE:
@@ -1085,6 +1090,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   {
                     prd_prod_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv1_));
                   }
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                 }
@@ -1141,8 +1147,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   xlts_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv0_).text_);
                 }
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
                 case 1: /* production */
                 case 5: /* stmt-action */
                 case 8: /* action-sequence */
@@ -1167,8 +1174,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   prd_prod_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv1_));
                 }
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
               } /* switch */
             }
           }
@@ -1995,6 +2003,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   {
                     xlts_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv0_).text_);
                   }
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                   case PRD_RULE:
@@ -2015,6 +2024,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   {
                     prd_prod_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv1_));
                   }
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                 }
@@ -2071,8 +2081,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   xlts_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv0_).text_);
                 }
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
                 case 1: /* production */
                 case 5: /* stmt-action */
                 case 8: /* action-sequence */
@@ -2097,8 +2108,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   prd_prod_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv1_));
                 }
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
               } /* switch */
             }
           }
@@ -2112,13 +2124,84 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
         stack->stack_[stack->pos_++].state_ = action /* action for a "goto" shift is the ordinal */;
         stack->top_of_stack_has_sym_data_ = 0;
         stack->top_of_stack_has_common_data_ = 0;
-        struct prd_sym_data *sd = stack->stack_ + stack->pos_ - 1;
-        memcpy(sd, stack->stack_+1, sizeof(*sd));
-        sd->state_ = action;
-        stack->slot_1_has_common_data_ = 0;
+        switch(stack->stack_[stack->pos_ - 1].state_) {
+          case 2: /* semicolon */
+          case 3: /* semicolon */
+          case 6: /* cubrace-close */
+          case 9: /* cubrace-open */
+          case 12: /* ident */
+          case 14: /* colon */
+          case 15: /* ident */
+          case 17: /* semicolon */
+          case 19: /* ident */
+          case 20: /* colon */
+          case 21: /* equals */
+          case 22: /* token */
+          case 23: /* dollar */
+          case 24: /* par-close */
+          case 26: /* par-open */
+          case 27: /* cubrace-close */
+          case 29: /* cubrace-open */
+          case 32: /* equals */
+          case 33: /* cubrace-close */
+          case 35: /* ident */
+          case 36: /* colon */
+          case 37: /* equals */
+          case 38: /* semicolon */
+          case 39: /* token */
+          case 40: /* dollar */
+          case 41: /* par-close */
+          case 43: /* par-open */
+          case 44: /* cubrace-close */
+          case 46: /* cubrace-open */
+          case 48: /* cubrace-open */
+          case 51: /* colon */
+          case 52: /* dollar */
+          stack->top_of_stack_has_sym_data_ = 1;
+          stack->continue_at_ = 68;
+          {
+            ((stack->stack_ + stack->pos_ - 1)->v_.uv0_).match_ = ((stack->stack_ + stack->pos_ - 1)->v_.uv0_).variant_ = (token_type_t)0; \
+             xlts_init(&((stack->stack_ + stack->pos_ - 1)->v_.uv0_).text_);
+          }
+          C68:;
+          stack->continue_at_ = 69;
+          {
+            xlts_move(&stack->stack_[stack->pos_ - 1].v_.uv0_.text_, &(stack->stack_[1].v_.uv0_).text_); \
+      stack->stack_[stack->pos_ - 1].v_.uv0_.match_ = (stack->stack_[1].v_.uv0_).match_; \
+      stack->stack_[stack->pos_ - 1].v_.uv0_.variant_ = (stack->stack_[1].v_.uv0_).variant_;
+          }
+          C69:;
+          {
+            xlts_cleanup(&(stack->stack_[1].v_.uv0_).text_);
+          }
+          break;
+          case 1: /* production */
+          case 5: /* stmt-action */
+          case 8: /* action-sequence */
+          case 13: /* rule */
+          case 25: /* action-sequence */
+          case 28: /* action-sequence */
+          case 30: /* stmt-action */
+          case 42: /* action-sequence */
+          case 45: /* action-sequence */
+          case 47: /* action-sequence */
+          stack->top_of_stack_has_sym_data_ = 1;
+          stack->continue_at_ = 70;
+          {
+            prd_prod_init(&((stack->stack_ + stack->pos_ - 1)->v_.uv1_));
+          }
+          C70:;
+          stack->continue_at_ = 71;
+          {
+            prd_prod_move(&stack->stack_[stack->pos_ - 1].v_.uv1_, &(stack->stack_[1].v_.uv1_));
+          }
+          C71:;
+          {
+            prd_prod_cleanup(&(stack->stack_[1].v_.uv1_));
+          }
+          break;
+        } /* switch (top of stack state) */
         stack->slot_1_has_sym_data_ = 0;
-        stack->top_of_stack_has_common_data_ = 1;
-        stack->top_of_stack_has_sym_data_ = 1;
       } /* action < 0 */
       else /* action == 0 */ {
         /* check if we can recover using an error token. */
@@ -2291,22 +2374,23 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                         case PRD_CUBRACE_CLOSE:
                         case PRD_DOLLAR:
                         stack->newbuf_pos_has_sym_data_ = 1;
-                        stack->continue_at_ = 68;
+                        stack->continue_at_ = 72;
                         {
                           stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.match_ = stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.variant_ = (token_type_t)0; \
              xlts_init(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.text_);
                         }
-                        C68:;
-                        stack->continue_at_ = 69;
+                        C72:;
+                        stack->continue_at_ = 73;
                         {
                           xlts_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.text_, &(stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv0_).text_); \
       stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.match_ = (stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv0_).match_; \
       stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.variant_ = (stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv0_).variant_;
                         }
-                        C69:;
+                        C73:;
                         {
                           xlts_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv0_).text_);
                         }
+                        stack->stack_newbuf_pos_has_sym_data_ = 0;
                         
                         break;
                         case PRD_RULE:
@@ -2314,19 +2398,20 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                         case PRD_ACTION_SEQUENCE:
                         case PRD_STMT_ACTION:
                         stack->newbuf_pos_has_sym_data_ = 1;
-                        stack->continue_at_ = 70;
+                        stack->continue_at_ = 74;
                         {
                           prd_prod_init(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv1_);
                         }
-                        C70:;
-                        stack->continue_at_ = 71;
+                        C74:;
+                        stack->continue_at_ = 75;
                         {
                           prd_prod_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv1_, &(stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv1_));
                         }
-                        C71:;
+                        C75:;
                         {
                           prd_prod_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv1_));
                         }
+                        stack->stack_newbuf_pos_has_sym_data_ = 0;
                         
                         break;
                       }
@@ -2367,24 +2452,25 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                       case 51: /* colon */
                       case 52: /* dollar */
                       stack->newbuf_pos_has_sym_data_ = 1;
-                      stack->continue_at_ = 72;
+                      stack->continue_at_ = 76;
                       {
                         stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.match_ = stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.variant_ = (token_type_t)0; \
              xlts_init(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.text_);
                       }
-                      C72:;
-                      stack->continue_at_ = 73;
+                      C76:;
+                      stack->continue_at_ = 77;
                       {
                         xlts_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.text_, &(stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv0_).text_); \
       stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.match_ = (stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv0_).match_; \
       stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_.variant_ = (stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv0_).variant_;
                       }
-                      C73:;
+                      C77:;
                       {
                         xlts_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv0_).text_);
                       }
-                      
+                      stack->stack_newbuf_pos_has_sym_data_ = 0;
                       break;
+                      
                       case 1: /* production */
                       case 5: /* stmt-action */
                       case 8: /* action-sequence */
@@ -2396,21 +2482,22 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                       case 45: /* action-sequence */
                       case 47: /* action-sequence */
                       stack->newbuf_pos_has_sym_data_ = 1;
-                      stack->continue_at_ = 74;
+                      stack->continue_at_ = 78;
                       {
                         prd_prod_init(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv1_);
                       }
-                      C74:;
-                      stack->continue_at_ = 75;
+                      C78:;
+                      stack->continue_at_ = 79;
                       {
                         prd_prod_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv1_, &(stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv1_));
                       }
-                      C75:;
+                      C79:;
                       {
                         prd_prod_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv1_));
                       }
-                      
+                      stack->stack_newbuf_pos_has_sym_data_ = 0;
                       break;
+                      
                     } /* switch */
                   }
                 }

@@ -979,7 +979,7 @@ int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tk
     r = rxg_stack_reset(stack);
     if (r) return r;
   }
-    switch (stack->continue_at_) {
+  switch (stack->continue_at_) {
     case 0: break; /* fall through to regular code path */
     case 1: goto C1;
     case 2: goto C2;
@@ -1166,8 +1166,14 @@ int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tk
     case 183: goto C183;
     case 184: goto C184;
     case 185: goto C185;
+    case 186: goto C186;
+    case 187: goto C187;
+    case 188: goto C188;
+    case 189: goto C189;
+    case 190: goto C190;
+    case 191: goto C191;
   } /* continuation switch */
-if (stack->mute_error_turns_) stack->mute_error_turns_--;
+  if (stack->mute_error_turns_) stack->mute_error_turns_--;
   for (;;) {
     if (!stack->error_recovery_) {
       int action;
@@ -1234,6 +1240,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   snippet_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->common_));
                 }
+                stack->stack_newbuf_pos_has_common_data_ = 0;
               }
               if (need_sym_move) {
                 switch (sym_to_move) {
@@ -1245,6 +1252,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   }
                   C3:;
                   memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                   case RXG_MODE:
@@ -1263,6 +1271,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   {
                     regex_mode_list_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv2_));
                   }
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                   case RXG_PATTERN_LIST:
@@ -1273,6 +1282,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   }
                   C6:;
                   memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                 }
@@ -1293,6 +1303,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
               {
                 snippet_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->common_));
               }
+              stack->stack_newbuf_pos_has_common_data_ = 0;
               switch (stack->stack_[stack->new_buf_sym_partial_pos_].state_) {
                 case 1: /* pattern */
                 case 3: /* pattern */
@@ -1305,8 +1316,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 }
                 C9:;
                 memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
                 case 103: /* mode */
                 case 107: /* mode-list */
                 stack->newbuf_pos_has_sym_data_ = 1;
@@ -1323,8 +1335,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   regex_mode_list_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv2_));
                 }
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
                 case 7: /* pattern_list */
                 stack->newbuf_pos_has_sym_data_ = 1;
                 stack->continue_at_ = 12;
@@ -1333,8 +1346,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 }
                 C12:;
                 memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
               } /* switch */
             }
           }
@@ -3107,6 +3121,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   snippet_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->common_));
                 }
+                stack->stack_newbuf_pos_has_common_data_ = 0;
               }
               if (need_sym_move) {
                 switch (sym_to_move) {
@@ -3118,6 +3133,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   }
                   C164:;
                   memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                   case RXG_MODE:
@@ -3136,6 +3152,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   {
                     regex_mode_list_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv2_));
                   }
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                   case RXG_PATTERN_LIST:
@@ -3146,6 +3163,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   }
                   C167:;
                   memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
+                  stack->stack_newbuf_pos_has_sym_data_ = 0;
                   
                   break;
                 }
@@ -3166,6 +3184,7 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
               {
                 snippet_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->common_));
               }
+              stack->stack_newbuf_pos_has_common_data_ = 0;
               switch (stack->stack_[stack->new_buf_sym_partial_pos_].state_) {
                 case 1: /* pattern */
                 case 3: /* pattern */
@@ -3178,8 +3197,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 }
                 C170:;
                 memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
                 case 103: /* mode */
                 case 107: /* mode-list */
                 stack->newbuf_pos_has_sym_data_ = 1;
@@ -3196,8 +3216,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 {
                   regex_mode_list_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv2_));
                 }
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
                 case 7: /* pattern_list */
                 stack->newbuf_pos_has_sym_data_ = 1;
                 stack->continue_at_ = 173;
@@ -3206,8 +3227,9 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                 }
                 C173:;
                 memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
-                
+                stack->stack_newbuf_pos_has_sym_data_ = 0;
                 break;
+                
               } /* switch */
             }
           }
@@ -3221,13 +3243,62 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
         stack->stack_[stack->pos_++].state_ = action /* action for a "goto" shift is the ordinal */;
         stack->top_of_stack_has_sym_data_ = 0;
         stack->top_of_stack_has_common_data_ = 0;
-        struct rxg_sym_data *sd = stack->stack_ + stack->pos_ - 1;
-        memcpy(sd, stack->stack_+1, sizeof(*sd));
-        sd->state_ = action;
-        stack->slot_1_has_common_data_ = 0;
-        stack->slot_1_has_sym_data_ = 0;
         stack->top_of_stack_has_common_data_ = 1;
-        stack->top_of_stack_has_sym_data_ = 1;
+        stack->continue_at_ = 174;
+        {
+          snippet_init(&((stack->stack_ + stack->pos_ - 1)->common_));
+        }
+        C174:;
+        stack->continue_at_ = 175;
+        {
+          snippet_move(&stack->stack_[stack->pos_ - 1].common_, &(stack->stack_[1].common_));
+        }
+        C175:;
+        {
+          snippet_cleanup(&(stack->stack_[1].common_));
+        }
+        stack->slot_1_has_common_data_ = 0;
+        switch(stack->stack_[stack->pos_ - 1].state_) {
+          case 1: /* pattern */
+          case 3: /* pattern */
+          case 6: /* pattern */
+          case 8: /* pattern */
+          stack->top_of_stack_has_sym_data_ = 1;
+          stack->continue_at_ = 176;
+          {
+            ((stack->stack_ + stack->pos_ - 1)->v_.uv0_) = SIZE_MAX;
+          }
+          C176:;
+          memcpy(&stack->stack_[stack->pos_ - 1].v_, &stack->stack_[1].v_, sizeof(stack->stack_->v_));
+          break;
+          case 103: /* mode */
+          case 107: /* mode-list */
+          stack->top_of_stack_has_sym_data_ = 1;
+          stack->continue_at_ = 177;
+          {
+            regex_mode_list_init(&((stack->stack_ + stack->pos_ - 1)->v_.uv2_));
+          }
+          C177:;
+          stack->continue_at_ = 178;
+          {
+            regex_mode_list_move(&stack->stack_[stack->pos_ - 1].v_.uv2_, &(stack->stack_[1].v_.uv2_));
+          }
+          C178:;
+          {
+            regex_mode_list_cleanup(&(stack->stack_[1].v_.uv2_));
+          }
+          break;
+          case 7: /* pattern_list */
+          stack->top_of_stack_has_sym_data_ = 1;
+          stack->continue_at_ = 179;
+          {
+            ((stack->stack_ + stack->pos_ - 1)->v_.uv3_).start_ = ((stack->stack_ + stack->pos_ - 1)->v_.uv3_).end_ = SIZE_MAX;
+          }
+          C179:;
+          memcpy(&stack->stack_[stack->pos_ - 1].v_, &stack->stack_[1].v_, sizeof(stack->stack_->v_));
+          break;
+        } /* switch (top of stack state) */
+        stack->slot_1_has_sym_data_ = 0;
       } /* action < 0 */
       else /* action == 0 */ {
         /* check if we can recover using an error token. */
@@ -3352,58 +3423,62 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                     }
                     if (need_common_move) {
                       stack->newbuf_pos_has_common_data_ = 1;
-                      stack->continue_at_ = 174;
+                      stack->continue_at_ = 180;
                       {
                         snippet_init(&((stack->new_buf_ + stack->new_buf_sym_partial_pos_)->common_));
                       }
-                      C174:;
-                      stack->continue_at_ = 175;
+                      C180:;
+                      stack->continue_at_ = 181;
                       {
                         snippet_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].common_, &(stack->stack_[stack->new_buf_sym_partial_pos_].common_));
                       }
-                      C175:;
+                      C181:;
                       {
                         snippet_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->common_));
                       }
+                      stack->stack_newbuf_pos_has_common_data_ = 0;
                     }
                     if (need_sym_move) {
                       switch (sym_to_move) {
                         case RXG_PATTERN:
                         stack->newbuf_pos_has_sym_data_ = 1;
-                        stack->continue_at_ = 176;
+                        stack->continue_at_ = 182;
                         {
                           stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_ = SIZE_MAX;
                         }
-                        C176:;
+                        C182:;
                         memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
+                        stack->stack_newbuf_pos_has_sym_data_ = 0;
                         
                         break;
                         case RXG_MODE:
                         case RXG_MODE_LIST:
                         stack->newbuf_pos_has_sym_data_ = 1;
-                        stack->continue_at_ = 177;
+                        stack->continue_at_ = 183;
                         {
                           regex_mode_list_init(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv2_);
                         }
-                        C177:;
-                        stack->continue_at_ = 178;
+                        C183:;
+                        stack->continue_at_ = 184;
                         {
                           regex_mode_list_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv2_, &(stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv2_));
                         }
-                        C178:;
+                        C184:;
                         {
                           regex_mode_list_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv2_));
                         }
+                        stack->stack_newbuf_pos_has_sym_data_ = 0;
                         
                         break;
                         case RXG_PATTERN_LIST:
                         stack->newbuf_pos_has_sym_data_ = 1;
-                        stack->continue_at_ = 179;
+                        stack->continue_at_ = 185;
                         {
                           stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv3_.start_ = stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv3_.end_ = SIZE_MAX;
                         }
-                        C179:;
+                        C185:;
                         memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
+                        stack->stack_newbuf_pos_has_sym_data_ = 0;
                         
                         break;
                       }
@@ -3411,61 +3486,65 @@ if (stack->mute_error_turns_) stack->mute_error_turns_--;
                   }
                   else /* not 0 or 1, but >= 2 state derived sym */ {
                     stack->newbuf_pos_has_common_data_ = 1;
-                    stack->continue_at_ = 180;
+                    stack->continue_at_ = 186;
                     {
                       snippet_init(&((stack->new_buf_ + stack->new_buf_sym_partial_pos_)->common_));
                     }
-                    C180:;
-                    stack->continue_at_ = 181;
+                    C186:;
+                    stack->continue_at_ = 187;
                     {
                       snippet_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].common_, &(stack->stack_[stack->new_buf_sym_partial_pos_].common_));
                     }
-                    C181:;
+                    C187:;
                     {
                       snippet_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->common_));
                     }
+                    stack->stack_newbuf_pos_has_common_data_ = 0;
                     switch (stack->stack_[stack->new_buf_sym_partial_pos_].state_) {
                       case 1: /* pattern */
                       case 3: /* pattern */
                       case 6: /* pattern */
                       case 8: /* pattern */
                       stack->newbuf_pos_has_sym_data_ = 1;
-                      stack->continue_at_ = 182;
+                      stack->continue_at_ = 188;
                       {
                         stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv0_ = SIZE_MAX;
                       }
-                      C182:;
+                      C188:;
                       memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
-                      
+                      stack->stack_newbuf_pos_has_sym_data_ = 0;
                       break;
+                      
                       case 103: /* mode */
                       case 107: /* mode-list */
                       stack->newbuf_pos_has_sym_data_ = 1;
-                      stack->continue_at_ = 183;
+                      stack->continue_at_ = 189;
                       {
                         regex_mode_list_init(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv2_);
                       }
-                      C183:;
-                      stack->continue_at_ = 184;
+                      C189:;
+                      stack->continue_at_ = 190;
                       {
                         regex_mode_list_move(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv2_, &(stack->stack_[stack->new_buf_sym_partial_pos_].v_.uv2_));
                       }
-                      C184:;
+                      C190:;
                       {
                         regex_mode_list_cleanup(&((stack->stack_ + stack->new_buf_sym_partial_pos_)->v_.uv2_));
                       }
-                      
+                      stack->stack_newbuf_pos_has_sym_data_ = 0;
                       break;
+                      
                       case 7: /* pattern_list */
                       stack->newbuf_pos_has_sym_data_ = 1;
-                      stack->continue_at_ = 185;
+                      stack->continue_at_ = 191;
                       {
                         stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv3_.start_ = stack->new_buf_[stack->new_buf_sym_partial_pos_].v_.uv3_.end_ = SIZE_MAX;
                       }
-                      C185:;
+                      C191:;
                       memcpy(&stack->new_buf_[stack->new_buf_sym_partial_pos_].v_, &stack->stack_[stack->new_buf_sym_partial_pos_].v_, sizeof(stack->stack_->v_));
-                      
+                      stack->stack_newbuf_pos_has_sym_data_ = 0;
                       break;
+                      
                     } /* switch */
                   }
                 }
