@@ -1013,6 +1013,8 @@ int rex_lex(struct rex_stack *stack) {
   size_t at_match_index_offset = stack->match_offset_;
   int at_match_index_line = stack->match_line_;
   int at_match_index_col = stack->match_col_;
+  int is_rescan;
+  is_rescan = match_index < stack->match_buffer_size_;
   while (match_index < stack->match_buffer_size_) {
     c = (unsigned char)stack->match_buffer_[match_index];
     int next_sg = rex_utf8_decoder_[256 * symgrp + c];
@@ -1120,6 +1122,12 @@ int rex_lex(struct rex_stack *stack) {
       match_index++;
       symgrp = ~next_sg;
     }
+  }
+  if (is_rescan) {
+    /* Continue from the last complete codepoint in the match buffer. */
+    input_offset = at_match_index_offset;
+    input_line = at_match_index_line;
+    input_col = at_match_index_col;
   }
   while (input_index < input_size) {
     c = (unsigned char)input[input_index];

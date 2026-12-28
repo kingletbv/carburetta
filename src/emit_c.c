@@ -2391,6 +2391,8 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
   ip_printf(ip,  "  size_t at_match_index_offset = stack->match_offset_;\n"
                  "  int at_match_index_line = stack->match_line_;\n"
                  "  int at_match_index_col = stack->match_col_;\n"
+                 "  int is_rescan;\n"
+                 "  is_rescan = match_index < stack->match_buffer_size_;\n"
                  "  while (match_index < stack->match_buffer_size_) {\n"
                  "    c = (unsigned char)stack->match_buffer_[match_index];\n");
   ip_printf(ip,  "    int next_sg = %sutf8_decoder_[256 * symgrp + c];\n", cc_prefix(cc));
@@ -2498,6 +2500,12 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "      match_index++;\n"
                  "      symgrp = ~next_sg;\n"
                  "    }\n"
+                 "  }\n"
+                 "  if (is_rescan) {\n"
+                 "    /* Continue from the last complete codepoint in the match buffer. */\n"
+                 "    input_offset = at_match_index_offset;\n"
+                 "    input_line = at_match_index_line;\n"
+                 "    input_col = at_match_index_col;\n"
                  "  }\n"
 
                  "  while (input_index < input_size) {\n"
