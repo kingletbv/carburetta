@@ -543,8 +543,16 @@ int rxg_parse_tkr(struct rxg_stack *stack, struct prd_grammar *g, struct tkr_tok
     case TOK_ESC_OCT1:
     case TOK_ESC_OCT2:
     case TOK_ESC_OCT3:
-    case TOK_ESC_UNI1:
     case TOK_ESC_UNI2: {
+      sym = RXG_CHAR;
+      break;
+    }
+    case TOK_ESC_UNI1: {
+      /* Hex digits follow "\u{"; strtoul() returns ULONG_MAX if there are too many */
+      if (strtoul(tkr->xmatch_.translated_ + 3, NULL, 16) > 0x10FFFF) {
+        re_error_tkr(tkr, "Error, \"%s\" is not a unicode codepoint, the highest is \\u{10FFFF}", tkr_str(tkr));
+        return PRD_SYNTAX_ERROR;
+      }
       sym = RXG_CHAR;
       break;
     }
