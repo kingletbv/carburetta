@@ -884,7 +884,7 @@ static int rex_append_match_buffer(struct rex_stack *stack, const char *s, size_
     stack->match_buffer_size_allocated_ = size_to_allocate;
   }
   
-  memcpy(stack->match_buffer_ + stack->match_buffer_size_, s, len);
+  if (len) memcpy(stack->match_buffer_ + stack->match_buffer_size_, s, len);
   stack->match_buffer_size_ += len;
   stack->match_buffer_[stack->match_buffer_size_] = '\0';
   return 0;
