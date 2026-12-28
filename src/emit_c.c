@@ -6267,8 +6267,8 @@ void emit_c_file(struct indented_printer *ip, struct carburetta_context *cc, str
   if (prdg->num_patterns_) {
     if (cc->utf8_experimental_) {
       /* +1 to include a 0 column, +4 to include room for anchors (start-of-input, start-of-line, end-of-line, end-of-input) */
-      size_t num_columns = rex->dfa_.symbol_groups_ ? rex->dfa_.symbol_groups_->ordinal_ + 1 + 4 : 1;
-      size_t first_anchor_column = rex->dfa_.symbol_groups_->ordinal_ + 1;
+      size_t first_anchor_column = (rex->dfa_.symbol_groups_ ? rex->dfa_.symbol_groups_->ordinal_ : 0) + 1;
+      size_t num_columns = first_anchor_column + 4;
 
       size_t num_rows = rex->dfa_.nodes_->ordinal_ + 1;
       size_t num_cells;
