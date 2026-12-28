@@ -66,6 +66,7 @@ void prd_prod_reset(struct prd_production *ppd) {
 void prd_prod_move(struct prd_production *dst, struct prd_production *src) {
   prd_prod_cleanup(dst);
   *dst = *src;
+  prd_production_sym_init(&src->nt_);
   src->syms_ = NULL;
   src->num_syms_ = 0;
   src->num_syms_allocated_ = 0;
