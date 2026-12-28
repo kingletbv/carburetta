@@ -176,8 +176,8 @@ static int ip_dst_write(struct indented_printer *ip, const void *bytes, size_t n
     b->buf_[num_bytes] = '\0';
     return 0;
   }
-  size_t count;
-  count = fwrite(bytes, 1, num_bytes, ip->outfp_);
+  size_t count = 0;
+  if (num_bytes) count = fwrite(bytes, 1, num_bytes, ip->outfp_);
   if (count != num_bytes) {
     return errno;
   }
