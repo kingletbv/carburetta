@@ -2643,6 +2643,15 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "\n");
   ip_printf(ip,  "    return _%sFEED_ME;\n", cc_PREFIX(cc));
   ip_printf(ip,  "  }\n"
+                 "\n"
+                 "  /* If the input ends halfway a codepoint, then that is an invalid encoding. It is not part of the match, and\n"
+                 "   * the match is not at the end of the input. */\n"
+                 "  size_t incomplete_size;\n"
+                 "  incomplete_size = symgrp ? (size_t)(cp - stack->codepoint_) : 0;\n"
+                 "  /* Reset decoder */\n"
+                 "  symgrp = 0;\n"
+                 "  cp = stack->codepoint_;\n"
+                 "\n"
                  "  for (;;) {\n"
                  "    /* Check for start of input */\n"
                  /* 256 + REX_ANCHOR_START_OF_INPUT */
@@ -2654,14 +2663,14 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "    else if ((((size_t)transition_table[row_size * (1 + scan_state) - 3]) != scan_state) && (input_col == 1)) {\n"
                  "      scan_state = (size_t)transition_table[row_size * (1 + scan_state) - 3];\n"
                  "    }\n"
-                 "    /* Check for end of line (always true at end of input) */\n"
+                 "    /* Check for end of line (true at end of input) */\n"
                  /* 256 + REX_ANCHOR_END_OF_LINE */
-                 "    else if (((size_t)transition_table[row_size * (1 + scan_state) - 2]) != scan_state) {\n"
+                 "    else if ((((size_t)transition_table[row_size * (1 + scan_state) - 2]) != scan_state) && !incomplete_size) {\n"
                  "      scan_state = (size_t)transition_table[row_size * (1 + scan_state) - 2];\n"
                  "    }\n"
-                 "    /* Check for end of input (always true) */\n"
+                 "    /* Check for end of input */\n"
                  /* 256 + REX_ANCHOR_END_OF_INPUT */
-                 "    else if (((size_t)transition_table[row_size * (1 + scan_state) - 1]) != scan_state) {\n"
+                 "    else if ((((size_t)transition_table[row_size * (1 + scan_state) - 1]) != scan_state) && !incomplete_size) {\n"
                  "      scan_state = (size_t)transition_table[row_size * (1 + scan_state) - 1];\n"
                  "    }\n"
                  "    /* (No need to check for end of input; we have at least 1 character ahead) */\n"
@@ -2673,7 +2682,7 @@ static void emit_lex_function_x(struct indented_printer *ip, struct carburetta_c
                  "  state_action = actions[scan_state];\n"
                  "  if (state_action != default_action) /* replace with actual */ {\n"
                  "    best_match_action = state_action;\n"
-                 "    best_match_size = stack->match_buffer_size_;\n"
+                 "    best_match_size = stack->match_buffer_size_ - incomplete_size;\n"
                  "    best_match_offset = input_offset;\n"
                  "    best_match_col = input_col;\n"
                  "    best_match_line = input_line;\n"

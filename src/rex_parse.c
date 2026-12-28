@@ -1261,6 +1261,15 @@ int rex_lex(struct rex_stack *stack) {
     
     return _REX_FEED_ME;
   }
+  
+  /* If the input ends halfway a codepoint, then that is an invalid encoding. It is not part of the match, and
+  * the match is not at the end of the input. */
+  size_t incomplete_size;
+  incomplete_size = symgrp ? (size_t)(cp - stack->codepoint_) : 0;
+  /* Reset decoder */
+  symgrp = 0;
+  cp = stack->codepoint_;
+  
   for (;;) {
     /* Check for start of input */
     if ((((size_t)transition_table[row_size * (1 + scan_state) - 4]) != scan_state) && (!input_offset)) {
@@ -1270,12 +1279,12 @@ int rex_lex(struct rex_stack *stack) {
     else if ((((size_t)transition_table[row_size * (1 + scan_state) - 3]) != scan_state) && (input_col == 1)) {
       scan_state = (size_t)transition_table[row_size * (1 + scan_state) - 3];
     }
-    /* Check for end of line (always true at end of input) */
-    else if (((size_t)transition_table[row_size * (1 + scan_state) - 2]) != scan_state) {
+    /* Check for end of line (true at end of input) */
+    else if ((((size_t)transition_table[row_size * (1 + scan_state) - 2]) != scan_state) && !incomplete_size) {
       scan_state = (size_t)transition_table[row_size * (1 + scan_state) - 2];
     }
-    /* Check for end of input (always true) */
-    else if (((size_t)transition_table[row_size * (1 + scan_state) - 1]) != scan_state) {
+    /* Check for end of input */
+    else if ((((size_t)transition_table[row_size * (1 + scan_state) - 1]) != scan_state) && !incomplete_size) {
       scan_state = (size_t)transition_table[row_size * (1 + scan_state) - 1];
     }
     /* (No need to check for end of input; we have at least 1 character ahead) */
@@ -1287,7 +1296,7 @@ int rex_lex(struct rex_stack *stack) {
   state_action = actions[scan_state];
   if (state_action != default_action) /* replace with actual */ {
     best_match_action = state_action;
-    best_match_size = stack->match_buffer_size_;
+    best_match_size = stack->match_buffer_size_ - incomplete_size;
     best_match_offset = input_offset;
     best_match_col = input_col;
     best_match_line = input_line;
