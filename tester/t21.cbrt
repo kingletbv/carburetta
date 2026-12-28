@@ -1,0 +1,83 @@
+/* Copyright 2020-2026 Kinglet B.V.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+%scanner%
+%prefix t21_
+
+%params int *num_matches, char *last_match
+
+$: {
+  ++*num_matches;
+  strcpy(last_match, $text);
+}
+
+: \n;
+: \;;
+: \+;
+: \+\+;
+: [a-z]+;
+: "[^"\n]*";
+: /\*([^\*]|\*+[^\*/])*\*+/;
+: \[$;
+: \[;
+: \]\Z;
+: \];
+
+%%
+
+/* Feeds input a byte at a time and checks that, after each of them, num_matches is the corresponding digit in expected. */
+static int t21_check(const char *input, const char *expected, const char *expected_last_match) {
+  int rv = -1;
+  int num_matches = 0;
+  char last_match[32] = "";
+  size_t n;
+  struct t21_stack stack;
+  t21_stack_init(&stack);
+  for (n = 0; input[n]; ++n) {
+    t21_set_input(&stack, input + n, 1, 0);
+    if (t21_scan(&stack, &num_matches, last_match) != _T21_FEED_ME) goto fail;
+    if (num_matches != (expected[n] - '0')) goto fail;
+  }
+  if (strcmp(last_match, expected_last_match)) goto fail;
+  rv = 0;
+fail:
+  t21_stack_cleanup(&stack);
+  return rv;
+}
+
+int t21(void) {
+  /* Compiled with --x-raw, which generates a different scanner than t20 has. */
+
+  /* Cannot be longer */
+  if (t21_check("\n;;", "123", ";")) return -1;
+  if (t21_check("++;", "012", ";")) return -2;
+  if (t21_check("\"a;\"", "0001", "\"a;\"")) return -3;
+  if (t21_check("/***/;", "000012", ";")) return -4;
+
+  /* Could be longer, so the match has to wait for what follows */
+  if (t21_check("ab;", "002", ";")) return -5;
+  if (t21_check("+a\n", "013", "\n")) return -6;
+
+  /* Could be a longer or other match because of an anchor */
+  if (t21_check("[;", "02", ";")) return -7;
+  if (t21_check("[\n", "02", "\n")) return -8;
+  if (t21_check("];", "02", ";")) return -9;
+
+  return 0;
+}
