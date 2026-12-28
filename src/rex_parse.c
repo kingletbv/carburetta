@@ -993,7 +993,7 @@ int rex_lex(struct rex_stack *stack) {
   if (stack->token_size_) {
     stack->match_buffer_[stack->token_size_] = stack->terminator_repair_;
     
-    memcpy(stack->match_buffer_, stack->match_buffer_ + stack->token_size_, stack->match_buffer_size_ - stack->token_size_);
+    memmove(stack->match_buffer_, stack->match_buffer_ + stack->token_size_, stack->match_buffer_size_ - stack->token_size_);
     stack->match_buffer_size_ -= stack->token_size_;
     stack->match_offset_ = stack->best_match_offset_;
     stack->match_line_ = stack->best_match_line_;

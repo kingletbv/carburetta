@@ -539,17 +539,17 @@ void xlts_strip_left_translated(struct xlts *x, size_t num_translated_bytes) {
           break;
         }
       }
-      memcpy(x->original_, ori, x->original_ + x->num_original_ - ori);
+      memmove(x->original_, ori, x->original_ + x->num_original_ - ori);
       x->num_original_ -= ori - x->original_;
       if (x->original_) {
         x->original_[x->num_original_] = '\0';
       }
-      memcpy(x->translated_, xlt, x->translated_ + x->num_translated_ - xlt);
+      memmove(x->translated_, xlt, x->translated_ + x->num_translated_ - xlt);
       x->num_translated_ -= xlt - x->translated_;
       if (x->translated_) {
         x->translated_[x->num_translated_] = '\0';
       }
-      memcpy(x->chunks_, x->chunks_ + idx, sizeof(struct xlts_chunk) * (x->num_chunks_ - idx));
+      memmove(x->chunks_, x->chunks_ + idx, sizeof(struct xlts_chunk) * (x->num_chunks_ - idx));
       x->num_chunks_ -= idx;
       return;
     }
