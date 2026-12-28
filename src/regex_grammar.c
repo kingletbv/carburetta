@@ -973,7 +973,7 @@ int rxg_stack_accepts(struct rxg_stack *stack, int sym) {
   if (!stack->pos_) return 0;
   return 0 != rxg_parse_table[rxg_num_columns * stack->stack_[stack->pos_ - 1].state_ + (sym - rxg_minimum_sym)];}
 
-int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tkr_tokenizer *tkr, struct symbol_table *st, int char_value) {
+int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tkr_tokenizer *tkr, struct symbol_table *st) {
   if (stack->pending_reset_) {
     int r;
     r = rxg_stack_reset(stack);
@@ -3585,7 +3585,6 @@ int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tk
 
 int rxg_parse_tkr(struct rxg_stack *stack, struct prd_grammar *g, struct tkr_tokenizer *tkr, int end_of_input, struct symbol_table *st) {
   int sym;
-  char char_value = 0;
 
   if (!end_of_input) {
     if (!g->accept_whitespace_ && (tkr->best_match_variant_ == TOK_WHITESPACE)) {
@@ -3615,82 +3614,22 @@ int rxg_parse_tkr(struct rxg_stack *stack, struct prd_grammar *g, struct tkr_tok
     case TOK_RESERVED_REGEX_CHAR: {
       return PRD_SYNTAX_ERROR;
     }
-    case TOK_ESC_A: sym = RXG_CHAR; char_value = '\a'; break;
-    case TOK_ESC_B: sym = RXG_CHAR; char_value = '\b'; break;
-    case TOK_ESC_F: sym = RXG_CHAR; char_value = '\f'; break;
-    case TOK_ESC_N: sym = RXG_CHAR; char_value = '\n'; break;
-    case TOK_ESC_R: sym = RXG_CHAR; char_value = '\r'; break;
-    case TOK_ESC_T: sym = RXG_CHAR; char_value = '\t'; break;
-    case TOK_ESC_V: sym = RXG_CHAR; char_value = '\v'; break;
-    case TOK_ESC_CHAR: {
-      sym = RXG_CHAR; char_value = tkr->xmatch_.translated_[1]; break;
-    }
-    case TOK_ESC_HEX1: {
-      sym = RXG_CHAR; 
-      char c = tkr->xmatch_.translated_[2];
-      if ((c >= '0') && (c <= '9')) char_value = c - '0';
-      if ((c >= 'a') && (c <= 'f')) char_value = 0xA + c - 'a';
-      if ((c >= 'A') && (c <= 'F')) char_value = 0xA + c - 'A';
-      break;
-    }
-    case TOK_ESC_HEX2: {
-      sym = RXG_CHAR; 
-      char c = tkr->xmatch_.translated_[2];
-      if ((c >= '0') && (c <= '9')) char_value = c - '0';
-      if ((c >= 'a') && (c <= 'f')) char_value = 0xA + c - 'a';
-      if ((c >= 'A') && (c <= 'F')) char_value = 0xA + c - 'A';
-      c = tkr->xmatch_.translated_[3];
-      if ((c >= '0') && (c <= '9')) char_value = (char_value << 4) + c - '0';
-      if ((c >= 'a') && (c <= 'f')) char_value = (char_value << 4) + 0xA + c - 'a';
-      if ((c >= 'A') && (c <= 'F')) char_value = (char_value << 4) + 0xA + c - 'A';
-      break;
-    }
-    case TOK_ESC_OCT1: {
-      sym = RXG_CHAR;
-      char c = tkr->xmatch_.translated_[1];
-      char_value = c - '0';
-      break;
-    }
-    case TOK_ESC_OCT2: {
-      sym = RXG_CHAR;
-      char c = tkr->xmatch_.translated_[1];
-      char_value = c - '0';
-      c = tkr->xmatch_.translated_[2];
-      char_value = (char_value << 3) + c - '0';
-      break;
-    }
-    case TOK_ESC_OCT3: {
-      sym = RXG_CHAR;
-      char c = tkr->xmatch_.translated_[1];
-      char_value = c - '0';
-      c = tkr->xmatch_.translated_[2];
-      char_value = (char_value << 3) + c - '0';
-      c = tkr->xmatch_.translated_[3];
-      char_value = (char_value << 3) + c - '0';
-      break;
-    }
-    case TOK_ESC_UNI1: {
-      sym = RXG_CHAR;
-      int n = 3; /* position after "\u{" */
-      char_value = 0;
-      while (tkr->xmatch_.translated_[n] != '}') {
-        char c = tkr->xmatch_.translated_[n++];
-        if ((c >= '0') && (c <= '9')) char_value = (char_value << 4) + c - '0';
-        if ((c >= 'a') && (c <= 'f')) char_value = (char_value << 4) + 0xA + c - 'a';
-        if ((c >= 'A') && (c <= 'F')) char_value = (char_value << 4) + 0xA + c - 'A';
-      }
-      break;
-    }
+    case TOK_ESC_A:
+    case TOK_ESC_B:
+    case TOK_ESC_F:
+    case TOK_ESC_N:
+    case TOK_ESC_R:
+    case TOK_ESC_T:
+    case TOK_ESC_V:
+    case TOK_ESC_CHAR:
+    case TOK_ESC_HEX1:
+    case TOK_ESC_HEX2:
+    case TOK_ESC_OCT1:
+    case TOK_ESC_OCT2:
+    case TOK_ESC_OCT3:
+    case TOK_ESC_UNI1:
     case TOK_ESC_UNI2: {
       sym = RXG_CHAR;
-      int n;
-      char_value = 0;
-      for (n = 2; n < 6; ++n) {
-        char c = tkr->xmatch_.translated_[n];
-        if ((c >= '0') && (c <= '9')) char_value = (char_value << 4) + c - '0';
-        if ((c >= 'a') && (c <= 'f')) char_value = (char_value << 4) + 0xA + c - 'a';
-        if ((c >= 'A') && (c <= 'F')) char_value = (char_value << 4) + 0xA + c - 'A';
-      }
       break;
     }
     case TOK_REGULAR_CATEGORY: {
@@ -3705,11 +3644,7 @@ int rxg_parse_tkr(struct rxg_stack *stack, struct prd_grammar *g, struct tkr_tok
       re_error_tkr(tkr, "Error, invalid escape \"\\%c\"", tkr->xmatch_.translated_[1]);
       return PRD_SYNTAX_ERROR;
     }
-    case TOK_CHAR: {
-      sym = RXG_CHAR;
-      char_value = tkr->xmatch_.translated_[0];
-      break;
-    }
+    case TOK_CHAR: sym = RXG_CHAR; break;
     case TOK_WHITESPACE: sym = RXG_WHITESPACE; break;
     case TOK_SPECIAL_IDENT_STR: 
       if (!strcmp("$", tkr_str(tkr))) {
@@ -3734,6 +3669,6 @@ int rxg_parse_tkr(struct rxg_stack *stack, struct prd_grammar *g, struct tkr_tok
     sym = RXG_INPUT_END;
   }
 
-  return rxg_parse(stack, sym, g, tkr, st, char_value);
+  return rxg_parse(stack, sym, g, tkr, st);
 }
 

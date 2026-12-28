@@ -100,7 +100,7 @@ extern "C" {
   int rxg_stack_reset(struct rxg_stack *stack);
   int rxg_stack_can_recover(struct rxg_stack *stack);
   int rxg_stack_accepts(struct rxg_stack *stack, int sym);
-  int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tkr_tokenizer *tkr, struct symbol_table *st, int char_value);
+  int rxg_parse(struct rxg_stack *stack, int sym, struct prd_grammar *g, struct tkr_tokenizer *tkr, struct symbol_table *st);
   
   #ifdef __cplusplus
 } /* extern "C" */
