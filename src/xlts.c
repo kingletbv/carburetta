@@ -113,7 +113,9 @@ static int xlts_append_strings(size_t *num, size_t *num_allocated, char **p, siz
     *p = (char *)buf;
     *num_allocated = size_to_allocate;
   }
-  memcpy((*p) + *num, bytes, num_bytes);
+  if (num_bytes) {
+    memcpy((*p) + *num, bytes, num_bytes);
+  }
   *num += num_bytes;
   (*p)[*num] = '\0';
   return 0;
